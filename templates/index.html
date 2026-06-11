@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intelligent VTA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #080c10;
+    --surface: #0e1318;
+    --border:  #1a2230;
+    --accent:  #00e5c8;
+    --red:     #e8445a;
+    --yellow:  #f7c948;
+    --text:    #e8edf2;
+    --muted:   #5a6880;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  /* subtle grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,200,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,200,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 42px; font-weight: 800;
+    letter-spacing: -1px; margin-bottom: 8px;
+    background: linear-gradient(135deg, #e8edf2 40%, #00e5c8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    font-size: 13px; color: var(--muted);
+    margin-bottom: 48px; letter-spacing: .5px;
+  }
+
+  /* ── OBD status banner ───────────────────────────── */
+  #obdBanner {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 24px;
+    margin-bottom: 40px; width: 100%; max-width: 560px;
+    transition: border-color .3s;
+  }
+  #obdBanner.connected    { border-color: var(--accent); }
+  #obdBanner.connecting   { border-color: var(--yellow); }
+  #obdBanner.disconnected { border-color: var(--border); }
+
+  .obd-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    background: var(--muted); transition: background .3s;
+  }
+  .obd-dot.connected  { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .obd-dot.connecting { background: var(--yellow);  animation: blink 1s infinite; }
+  .obd-dot.disconnected { background: var(--muted); }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  #obdText { flex: 1; font-size: 13px; color: var(--muted); }
+  #obdText strong { color: var(--text); }
+
+  .btn-connect {
+    font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+    letter-spacing: .5px; padding: 8px 18px; border-radius: 8px;
+    border: none; cursor: pointer; transition: all .2s; white-space: nowrap;
+  }
+  .btn-connect.do-connect {
+    background: var(--accent); color: #000;
+  }
+  .btn-connect.do-connect:hover { background: #00fff0; transform: translateY(-1px); }
+  .btn-connect.do-disconnect {
+    background: transparent; color: var(--red);
+    border: 1px solid var(--red);
+  }
+  .btn-connect.do-disconnect:hover { background: #e8445a22; }
+  .btn-connect:disabled {
+    background: var(--border); color: var(--muted); cursor: default;
+    transform: none;
+  }
+
+  /* ── Nav cards ───────────────────────────────────── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 14px; width: 100%; max-width: 560px;
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px 16px;
+    text-align: center; text-decoration: none;
+    transition: all .2s; position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(0,229,200,0.04));
+    opacity: 0; transition: opacity .2s;
+  }
+  .card:hover { border-color: #2a3545; transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .card:hover::before { opacity: 1; }
+
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .card-label {
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    color: var(--text); letter-spacing: .3px;
+  }
+  .card-desc { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* dim nav cards when OBD disconnected */
+  .card.needs-obd.obd-off {
+    opacity: .45; pointer-events: none;
+  }
+
+  .version {
+    margin-top: 48px; font-size: 11px; color: #2a3545; letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="logo">Intelligent VTA</div>
+<h1>Vehicle Telemetry</h1>
+<p class="subtitle">AI-powered driving analysis · OBD-II · GPS · IMU</p>
+
+<!-- OBD Status Banner -->
+<div id="obdBanner" class="disconnected">
+  <div class="obd-dot disconnected" id="obdDot"></div>
+  <span id="obdText"><strong>OBD not connected</strong> — connect your ELM327 adapter</span>
+  <button class="btn-connect do-connect" id="obdBtn" onclick="toggleObd()">Connect to Car</button>
+</div>
+
+<!-- Navigation Cards -->
+<div class="cards">
+  <a href="/dashboard" class="card needs-obd obd-off" id="cardDash">
+    <div class="card-icon">📊</div>
+    <div class="card-label">Dashboard</div>
+    <div class="card-desc">Live telemetry</div>
+  </a>
+  <a href="/trips" class="card">
+    <div class="card-icon">🗂</div>
+    <div class="card-label">Trip History</div>
+    <div class="card-desc">AI trip reports</div>
+  </a>
+  <a href="/dtc" class="card needs-obd obd-off" id="cardDtc">
+    <div class="card-icon">🔧</div>
+    <div class="card-label">DTC Codes</div>
+    <div class="card-desc">Fault diagnostics</div>
+  </a>
+  <a href="/about" class="card">
+    <div class="card-icon">ℹ</div>
+    <div class="card-label">About</div>
+    <div class="card-desc">System info</div>
+  </a>
+</div>
+
+<div class="version">VTA v2.0 · SGD + Claude Sonnet</div>
+
+<script>
+  let _connected  = false;
+  let _connecting = false;
+
+  async function pollObd() {
+    try {
+      const r = await fetch('/api/obd/status');
+      const d = await r.json();
+
+      _connected  = d.connected;
+      _connecting = d.connecting;
+
+      const dot    = document.getElementById('obdDot');
+      const text   = document.getElementById('obdText');
+      const btn    = document.getElementById('obdBtn');
+      const banner = document.getElementById('obdBanner');
+      const needsObd = document.querySelectorAll('.needs-obd');
+
+      dot.className    = 'obd-dot';
+      banner.className = '';
+
+      if (d.connected) {
+        dot.classList.add('connected');
+        banner.classList.add('connected');
+        text.innerHTML = `<strong>Connected to car</strong> &nbsp;·&nbsp; ${d.port}`;
+        btn.textContent = 'Disconnect';
+        btn.className   = 'btn-connect do-disconnect';
+        btn.disabled    = false;
+        needsObd.forEach(el => el.classList.remove('obd-off'));
+
+      } else if (d.connecting) {
+        dot.classList.add('connecting');
+        banner.classList.add('connecting');
+        text.innerHTML = `<strong>Connecting…</strong> &nbsp;·&nbsp; ${d.port}`;
+        btn.textContent = 'Connecting…';
+        btn.className   = 'btn-connect do-connect';
+        btn.disabled    = true;
+        needsObd.forEach(el => el.classList.add('obd-off'));
+
+      } else {
+        dot.classList.add('disconnected');
+        banner.classList.add('disconnected');
+        text.innerHTML = `<strong>OBD not connected</strong> — connect your ELM327 adapter`;
+        btn.textContent = 'Connect to Car';
+        btn.className   = 'btn-connect do-connect';
+        btn.disabled    = false;
+        needsObd.forEach(el => el.classList.add('obd-off'));
+      }
+
+    } catch(e) {}
+  }
+
+  async function toggleObd() {
+    if (_connected) {
+      await fetch('/api/obd/disconnect', { method: 'POST' });
+    } else {
+      await fetch('/api/obd/connect', { method: 'POST' });
+    }
+    pollObd();
+  }
+
+  pollObd();
+  setInterval(pollObd, 2000);
+</script>
+</body>
+</html>

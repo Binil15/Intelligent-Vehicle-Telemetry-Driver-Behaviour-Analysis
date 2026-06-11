@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — VTA</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #080c10;
+    --surface: #0e1318;
+    --border:  #1a2230;
+    --accent:  #00e5c8;
+    --accent2: #f7c948;
+    --accent3: #e8445a;
+    --text:    #e8edf2;
+    --muted:   #5a6880;
+    --panel:   #111820;
+    --radius:  14px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,229,200,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,200,0.025) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events:none; z-index:0;
+  }
+  .wrap { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:0 24px 80px; }
+
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:28px 0 36px; border-bottom:1px solid var(--border); margin-bottom:40px;
+  }
+  .logo { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; letter-spacing:-.5px; }
+  .logo span { color:var(--accent); }
+  nav a { font-size:13px; color:var(--muted); text-decoration:none; margin-left:28px; transition:color .2s; }
+  nav a:hover { color:var(--text); }
+  nav a.active { color:var(--accent); }
+
+  /* OBD badge */
+  .obd-badge {
+    display:flex; align-items:center; gap:8px;
+    font-size:11px; color:var(--muted);
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; padding:5px 14px;
+  }
+  .obd-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .obd-dot.on  { background:var(--accent); box-shadow:0 0 6px var(--accent); }
+  .obd-dot.off { background:var(--accent3); }
+
+  .section-title {
+    font-family:'Syne',sans-serif; font-size:11px; font-weight:700;
+    letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:16px;
+  }
+
+  /* Telemetry grid */
+  .tele-grid {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr));
+    gap:14px; margin-bottom:40px;
+  }
+  .tele-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:18px 20px;
+    transition:border-color .2s;
+  }
+  .tele-card:hover { border-color:#2a3545; }
+  .tele-label {
+    font-size:10px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--muted); margin-bottom:10px;
+  }
+  .tele-val {
+    font-family:'Syne',sans-serif; font-size:24px; font-weight:800;
+    color:var(--accent); line-height:1;
+  }
+  .tele-unit { font-size:12px; color:var(--muted); margin-top:4px; }
+
+  /* Mode card — wider */
+  .mode-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:18px 20px;
+    grid-column: span 2;
+  }
+  #mode {
+    font-family:'Syne',sans-serif; font-size:28px; font-weight:800;
+    margin-bottom:4px; transition:color .3s;
+  }
+  #confidence { font-size:13px; color:var(--muted); }
+  #explanation { font-size:12px; color:#7a8fa8; margin-top:8px; line-height:1.6; }
+
+  /* MIL */
+  .mil-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; }
+  .mil-card.mil-on { border-color:var(--accent3); background:#1a0f12; }
+  #mil_status { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; color:var(--muted); }
+  .mil-on #mil_status { color:var(--accent3); }
+
+  /* Charts */
+  .charts-grid {
+    display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:40px;
+  }
+  @media(max-width:700px){ .charts-grid{grid-template-columns:1fr;} .mode-card{grid-column:span 1;} }
+  .chart-box {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:24px;
+  }
+  .chart-box h4 {
+    font-family:'Syne',sans-serif; font-size:11px; font-weight:700;
+    letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:16px;
+  }
+
+  /* Motion state pill */
+  .motion-pill {
+    display:inline-block; font-size:11px; font-weight:700; letter-spacing:1px;
+    text-transform:uppercase; padding:4px 12px; border-radius:20px;
+    background:var(--panel); color:var(--muted); border:1px solid var(--border);
+    transition:all .3s;
+  }
+
+  .btn {
+    font-family:'Syne',sans-serif; font-size:13px; font-weight:700;
+    padding:9px 20px; border-radius:8px; border:none; cursor:pointer;
+    transition:all .2s; text-decoration:none; display:inline-block;
+    background:transparent; color:var(--muted); border:1px solid var(--border);
+  }
+  .btn:hover { color:var(--text); border-color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">VTA <span>//</span> Dashboard</div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/dashboard" class="active">Dashboard</a>
+      <a href="/trips">Trips</a>
+      <a href="/dtc">DTC</a>
+      <a href="/about">About</a>
+    </nav>
+    <div class="obd-badge">
+      <div class="obd-dot" id="obdDot"></div>
+      <span id="obdLabel">OBD —</span>
+    </div>
+  </header>
+
+  <!-- Driving Mode -->
+  <div class="section-title">AI Driving Mode</div>
+  <div class="tele-grid" style="margin-bottom:28px;">
+    <div class="mode-card">
+      <div class="tele-label">Current Mode</div>
+      <div id="mode">—</div>
+      <div id="confidence">Confidence: —</div>
+      <div id="explanation">Waiting for data…</div>
+    </div>
+    <div class="mil-card" id="milCard">
+      <div class="tele-label">Check Engine</div>
+      <div id="mil_status">OFF</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">Motion State</div>
+      <div style="margin-top:6px"><span class="motion-pill" id="motion_state">—</span></div>
+    </div>
+  </div>
+
+  <!-- Telemetry -->
+  <div class="section-title">Live Telemetry</div>
+  <div class="tele-grid">
+    <div class="tele-card">
+      <div class="tele-label">OBD Speed</div>
+      <div class="tele-val" id="speed">0</div>
+      <div class="tele-unit">km/h</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">GPS Speed</div>
+      <div class="tele-val" id="gps_speed">0</div>
+      <div class="tele-unit">km/h</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">RPM</div>
+      <div class="tele-val" id="rpm">0</div>
+      <div class="tele-unit">rev/min</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">Throttle</div>
+      <div class="tele-val" id="throttle">0</div>
+      <div class="tele-unit">%</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">Engine Temp</div>
+      <div class="tele-val" id="temp">0</div>
+      <div class="tele-unit">°C</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">Braking</div>
+      <div class="tele-val" id="braking_intensity">0</div>
+      <div class="tele-unit">intensity %</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">Cornering</div>
+      <div class="tele-val" id="cornering_force">0</div>
+      <div class="tele-unit">g-force</div>
+    </div>
+    <div class="tele-card">
+      <div class="tele-label">Jerk Variance</div>
+      <div class="tele-val" id="jerk_variance">0</div>
+      <div class="tele-unit">smoothness</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-title">Live Charts</div>
+  <div class="charts-grid">
+    <div class="chart-box">
+      <h4>Speed (km/h)</h4>
+      <canvas id="speedChart" height="140"></canvas>
+    </div>
+    <div class="chart-box">
+      <h4>RPM</h4>
+      <canvas id="rpmChart" height="140"></canvas>
+    </div>
+  </div>
+
+  <a href="/" class="btn">⬅ Back to Home</a>
+</div>
+
+<script>
+let index = 0, speedLabels=[], speedData=[], rpmLabels=[], rpmData=[];
+let dynamicMaxRPM = 8000;
+
+const chartDefaults = {
+  responsive:true, animation:false,
+  plugins:{ legend:{display:false} },
+  scales:{
+    x:{ ticks:{color:'#5a6880',font:{family:'DM Mono',size:10}}, grid:{color:'#1a2230'} },
+    y:{ ticks:{color:'#5a6880',font:{family:'DM Mono',size:10}}, grid:{color:'#1a2230'} }
+  }
+};
+
+const speedChart = new Chart(document.getElementById('speedChart'), {
+  type:'line',
+  data:{ labels:speedLabels, datasets:[{ data:speedData, borderColor:'#00e5c8', borderWidth:2, tension:.4, fill:true, backgroundColor:'rgba(0,229,200,0.06)', pointRadius:0 }] },
+  options:{ ...chartDefaults, scales:{...chartDefaults.scales, y:{...chartDefaults.scales.y, min:0, max:200}} }
+});
+
+const rpmChart = new Chart(document.getElementById('rpmChart'), {
+  type:'line',
+  data:{ labels:rpmLabels, datasets:[{ data:rpmData, borderColor:'#f7c948', borderWidth:2, tension:.4, fill:true, backgroundColor:'rgba(247,201,72,0.06)', pointRadius:0 }] },
+  options:{ ...chartDefaults, scales:{...chartDefaults.scales, y:{...chartDefaults.scales.y, min:0, max:dynamicMaxRPM}} }
+});
+
+function modeColor(m){
+  return {Smooth:'#00e5c8',Normal:'#f7c948',Aggressive:'#ff8c42',Rash:'#e8445a'}[m]||'#5a6880';
+}
+
+const source = new EventSource('/api/stream');
+source.onmessage = function(e){
+  try {
+    const d = JSON.parse(e.data);
+
+    const speed   = Number(d.speed)||0;
+    const rpm     = Number(d.rpm)||0;
+    const throttle= Number(d.throttle_pos)||0;
+    const temp    = Number(d.coolant_temp)||0;
+    const gpsSpd  = Number(d.gps_speed)||0;
+    const braking = Number(d.braking_intensity)||0;
+    const corner  = Number(d.cornering_force)||0;
+    const jerk    = Number(d.jerk_variance)||0;
+
+    document.getElementById('speed').textContent          = speed.toFixed(1);
+    document.getElementById('gps_speed').textContent      = gpsSpd.toFixed(1);
+    document.getElementById('rpm').textContent            = rpm.toFixed(0);
+    document.getElementById('throttle').textContent       = throttle.toFixed(1);
+    document.getElementById('temp').textContent           = temp.toFixed(1);
+    document.getElementById('braking_intensity').textContent = braking.toFixed(1);
+    document.getElementById('cornering_force').textContent   = corner.toFixed(3);
+    document.getElementById('jerk_variance').textContent     = jerk.toFixed(3);
+
+    // Mode
+    const mode = d.driving_mode||'—';
+    const mEl  = document.getElementById('mode');
+    mEl.textContent  = mode;
+    mEl.style.color  = modeColor(mode);
+    document.getElementById('confidence').textContent =
+      'Confidence: '+(Number(d.ai_confidence)||0).toFixed(1)+' %';
+    if(d.explanation && d.explanation.length)
+      document.getElementById('explanation').textContent = d.explanation.join(' · ');
+
+    // Motion state
+    const ms  = d.motion_state||'—';
+    const msp = document.getElementById('motion_state');
+    msp.textContent = ms;
+    const msColors = {STATIONARY:'#5a6880',BRAKING:'#e8445a',ACCELERATING:'#00e5c8',CRUISING:'#6ed86e'};
+    msp.style.color       = msColors[ms]||'#5a6880';
+    msp.style.borderColor = msColors[ms]||'#1a2230';
+
+    // MIL
+    const milCard = document.getElementById('milCard');
+    const milEl   = document.getElementById('mil_status');
+    if(d.mil){ milEl.textContent='ON ⚠'; milCard.classList.add('mil-on'); }
+    else      { milEl.textContent='OFF';  milCard.classList.remove('mil-on'); }
+
+    // OBD badge
+    const dot   = document.getElementById('obdDot');
+    const label = document.getElementById('obdLabel');
+    if(d.obd_connected){ dot.className='obd-dot on'; label.textContent='OBD Connected'; }
+    else                { dot.className='obd-dot off'; label.textContent='OBD Offline'; }
+
+    // Dynamic RPM scale
+    if(d.max_rpm && d.max_rpm > dynamicMaxRPM){
+      dynamicMaxRPM = d.max_rpm + 500;
+      rpmChart.options.scales.y.max = dynamicMaxRPM;
+    }
+
+    // Charts
+    speedLabels.push(index); speedData.push(speed);
+    rpmLabels.push(index);   rpmData.push(rpm);
+    index++;
+    if(speedLabels.length>50){ speedLabels.shift(); speedData.shift(); rpmLabels.shift(); rpmData.shift(); }
+    speedChart.update('none');
+    rpmChart.update('none');
+
+  } catch(err){ console.error(err); }
+};
+source.onerror = ()=> console.error('SSE lost');
+</script>
+</body>
+</html>

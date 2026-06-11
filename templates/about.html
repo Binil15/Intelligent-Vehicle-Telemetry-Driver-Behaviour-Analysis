@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About — VTA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#080c10;--surface:#0e1318;--border:#1a2230;--accent:#00e5c8;--accent2:#f7c948;--accent3:#e8445a;--text:#e8edf2;--muted:#5a6880;--panel:#111820;--radius:14px;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,200,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,200,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:0 24px 80px;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:28px 0 36px;border-bottom:1px solid var(--border);margin-bottom:40px;}
+  .logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;}
+  .logo span{color:var(--accent);}
+  nav a{font-size:13px;color:var(--muted);text-decoration:none;margin-left:28px;transition:color .2s;}
+  nav a:hover{color:var(--text);}
+  nav a.active{color:var(--accent);}
+
+  .section-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+
+  /* Hero */
+  .hero{margin-bottom:48px;}
+  .hero h2{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;letter-spacing:-.5px;margin-bottom:12px;background:linear-gradient(135deg,#e8edf2 40%,#00e5c8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .hero p{font-size:14px;color:var(--muted);line-height:1.8;max-width:620px;}
+
+  /* Feature grid */
+  .feature-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:40px;}
+  .feature-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;transition:border-color .2s;}
+  .feature-card:hover{border-color:#2a3545;}
+  .feature-icon{font-size:24px;margin-bottom:12px;}
+  .feature-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px;}
+  .feature-desc{font-size:12px;color:var(--muted);line-height:1.6;}
+
+  /* Stack table */
+  .stack{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:40px;}
+  .stack-row{display:grid;grid-template-columns:180px 1fr 120px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--border);font-size:13px;}
+  .stack-row:last-child{border-bottom:none;}
+  .stack-row.header{background:var(--panel);font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
+  .stack-component{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;}
+  .stack-desc{color:var(--muted);font-size:12px;}
+  .stack-status{font-size:11px;font-weight:700;text-align:right;}
+  .status-active{color:var(--accent);}
+  .status-passive{color:var(--muted);}
+
+  .btn{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;padding:9px 20px;border-radius:8px;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-block;background:transparent;color:var(--muted);border:1px solid var(--border);}
+  .btn:hover{color:var(--text);border-color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">VTA <span>//</span> About</div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/trips">Trips</a>
+      <a href="/dtc">DTC</a>
+      <a href="/about" class="active">About</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="section-title">Project Overview</div>
+    <h2>Intelligent Vehicle<br>Telemetry Analyzer</h2>
+    <p>A Raspberry Pi–based real-time vehicle monitoring and AI driving behaviour analysis system. Connects to your car via OBD-II Bluetooth, fuses data from GPS and IMU sensors, classifies driving behaviour using a live-trained ML model, and generates detailed AI-powered trip reports after every journey.</p>
+  </div>
+
+  <div class="section-title">Core Features</div>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📡</div>
+      <div class="feature-title">Sensor Fusion</div>
+      <div class="feature-desc">OBD-II speed, GPS coordinates and IMU accelerometer data are fused together for accurate motion state detection.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔧</div>
+      <div class="feature-title">DTC Diagnostics</div>
+      <div class="feature-desc">Reads live engine fault codes, classifies severity and provides repair recommendations. Exports PDF reports.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Live Dashboard</div>
+      <div class="feature-desc">Real-time telemetry stream via SSE — speed, RPM, throttle, temperature, braking intensity and cornering force.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🗂</div>
+      <div class="feature-title">Trip History</div>
+      <div class="feature-desc">Every trip is automatically recorded from engine-on to engine-off. Full AI analysis with charts and PDF export.</div>
+    </div>
+  </div>
+
+  <div class="section-title">Technology Stack</div>
+  <div class="stack">
+    <div class="stack-row header">
+      <div>Component</div><div>Description</div><div>Status</div>
+    </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-component">OBD-II Reader</div>
+      <div class="stack-desc">ELM327 Bluetooth adapter, python-obd library, 0.3s poll interval</div>
+      <div class="stack-status status-active">● Active</div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-component">GPS Module</div>
+      <div class="stack-desc">NMEA GPRMC sentences via /dev/serial0, speed deadzone 3 km/h</div>
+      <div class="stack-status status-active">● Active</div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-component">IMU MPU6050</div>
+      <div class="stack-desc">I²C accelerometer + gyro, auto-calibrates baseline on boot</div>
+      <div class="stack-status status-active">● Active</div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-component">Flask + SSE</div>
+      <div class="stack-desc">Python Flask web server, Server-Sent Events for real-time data push</div>
+      <div class="stack-status status-active">● Active</div>
+    </div>
+  </div>
+
+  <a href="/" class="btn">⬅ Back to Home</a>
+</div>
+</body>
+</html>

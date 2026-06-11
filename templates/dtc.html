@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DTC Codes — VTA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#080c10; --surface:#0e1318; --border:#1a2230;
+    --accent:#00e5c8; --accent2:#f7c948; --accent3:#e8445a;
+    --text:#e8edf2; --muted:#5a6880; --panel:#111820; --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;}
+  body::before{
+    content:'';position:fixed;inset:0;
+    background-image:linear-gradient(rgba(0,229,200,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,200,0.025) 1px,transparent 1px);
+    background-size:40px 40px;pointer-events:none;z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:0 24px 80px;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:28px 0 36px;border-bottom:1px solid var(--border);margin-bottom:40px;}
+  .logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;}
+  .logo span{color:var(--accent);}
+  nav a{font-size:13px;color:var(--muted);text-decoration:none;margin-left:28px;transition:color .2s;}
+  nav a:hover{color:var(--text);}
+  nav a.active{color:var(--accent);}
+
+  .section-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;margin-bottom:24px;}
+
+  /* DTC item */
+  .dtc-item{
+    border:1px solid var(--border);border-radius:10px;padding:18px 22px;margin-bottom:12px;
+    background:var(--panel);position:relative;overflow:hidden;
+  }
+  .dtc-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+  .dtc-item.HIGH::before  {background:var(--accent3);}
+  .dtc-item.MEDIUM::before{background:var(--accent2);}
+  .dtc-item.LOW::before   {background:var(--accent);}
+
+  .dtc-header{display:flex;align-items:center;gap:14px;margin-bottom:8px;}
+  .dtc-code{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+  .dtc-severity{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:20px;}
+  .dtc-severity.HIGH  {color:var(--accent3);background:#e8445a18;border:1px solid var(--accent3);}
+  .dtc-severity.MEDIUM{color:var(--accent2);background:#f7c94818;border:1px solid var(--accent2);}
+  .dtc-severity.LOW   {color:var(--accent); background:#00e5c818;border:1px solid var(--accent);}
+  .dtc-desc{font-size:13px;color:var(--muted);margin-bottom:6px;line-height:1.5;}
+  .dtc-rec {font-size:12px;color:#5a7090;line-height:1.5;}
+  .dtc-rec strong{color:var(--muted);}
+
+  /* History */
+  .hist-item{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);}
+  .hist-item:last-child{border-bottom:none;}
+  .hist-date{font-size:12px;color:var(--muted);flex:1;}
+  .hist-count{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent3);}
+
+  /* Buttons */
+  .btn{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;padding:9px 20px;border-radius:8px;border:none;cursor:pointer;transition:all .2s;}
+  .btn-primary{background:var(--accent);color:#000;}
+  .btn-primary:hover{background:#00fff0;transform:translateY(-1px);}
+  .btn-danger{background:var(--accent3);color:#fff;}
+  .btn-danger:hover{background:#ff6b7a;transform:translateY(-1px);}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+  .btn-ghost:hover{color:var(--text);border-color:var(--muted);}
+  .action-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;}
+
+  .empty{text-align:center;padding:48px 20px;color:var(--muted);font-size:14px;}
+  .empty-icon{font-size:40px;margin-bottom:12px;opacity:.4;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">VTA <span>//</span> DTC Codes</div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/trips">Trips</a>
+      <a href="/dtc" class="active">DTC</a>
+      <a href="/about">About</a>
+    </nav>
+  </header>
+
+  <!-- Active Codes -->
+  <div class="section-title">Active Fault Codes</div>
+  <div class="panel">
+    <div id="dtcContainer">
+      <div class="empty"><div class="empty-icon">⏳</div>Loading…</div>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-danger" onclick="clearDTC()">Clear Codes</button>
+      <button class="btn btn-primary" onclick="exportPDF()">⬇ Export PDF</button>
+      <button class="btn btn-ghost" onclick="loadDTC()">↺ Refresh</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="section-title">DTC History</div>
+  <div class="panel">
+    <div id="historyContainer">
+      <div class="empty"><div class="empty-icon">⏳</div>Loading…</div>
+    </div>
+  </div>
+
+  <a href="/" class="btn btn-ghost">⬅ Back to Home</a>
+</div>
+
+<script>
+async function loadDTC() {
+  const r    = await fetch('/api/dtc');
+  const data = await r.json();
+  const el   = document.getElementById('dtcContainer');
+
+  if (data.error) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🔌</div><p>${data.error}</p></div>`;
+    return;
+  }
+  if (!data.dtcs.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><p>No active DTC codes — all clear!</p></div>`;
+    return;
+  }
+
+  el.innerHTML = data.dtcs.map(d => `
+    <div class="dtc-item ${d.severity}">
+      <div class="dtc-header">
+        <span class="dtc-code">${d.code}</span>
+        <span class="dtc-severity ${d.severity}">${d.severity}</span>
+      </div>
+      <div class="dtc-desc">${d.description}</div>
+      <div class="dtc-rec"><strong>Action:</strong> ${d.recommendation}</div>
+    </div>`).join('');
+
+  if (data.new_detected) {
+    const banner = document.createElement('div');
+    banner.style.cssText = 'background:#e8445a22;border:1px solid #e8445a;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#e8445a;font-family:Syne,sans-serif;font-weight:700;';
+    banner.textContent = '⚠ New DTC codes detected!';
+    el.prepend(banner);
+  }
+}
+
+async function loadHistory() {
+  const r       = await fetch('/api/dtc/history');
+  const history = await r.json();
+  const el      = document.getElementById('historyContainer');
+
+  if (!history.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><p>No DTC history recorded yet.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = history.reverse().map(entry => {
+    const date = new Date(entry.timestamp * 1000).toLocaleString('en-IN');
+    return `<div class="hist-item">
+      <div class="hist-date">${date}</div>
+      <div class="hist-count">${entry.dtcs.length} code${entry.dtcs.length!==1?'s':''}</div>
+    </div>`;
+  }).join('');
+}
+
+async function clearDTC() {
+  if (!confirm('Clear all DTC codes?')) return;
+  const r = await fetch('/api/dtc/clear');
+  const d = await r.json();
+  if (d.error) { alert(d.error); return; }
+  loadDTC();
+}
+
+function exportPDF() { window.location.href = '/api/dtc/export'; }
+
+loadDTC();
+loadHistory();
+setInterval(loadDTC, 10000);
+</script>
+</body>
+</html>
